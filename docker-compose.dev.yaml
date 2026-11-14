@@ -1,0 +1,30 @@
+name: noudar
+
+services:
+  db:
+    image: postgres:17
+    container_name: noudar-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_DB_USER:?PG_DB_USER is required}
+      POSTGRES_PASSWORD: ${PG_DB_PASS:?PG_DB_PASS is required}
+      POSTGRES_DB: ${PG_DB_NAME:?PG_DB_NAME is required}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - noudar-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_DB_USER} -d ${PG_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+    name: noudar_db-data
+
+networks:
+  noudar-net:
+    name: noudar_net

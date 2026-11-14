@@ -11,3 +11,230 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+
+// Customer Model
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Customer { // model keywork maps to a database table
+  id String @id @default(uuid())
+  email String @unique
+  password String
+  firstName String
+  lastName String?
+  status CustomerStatus @default(INACTIVE)
+  refreshToken String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  cart Cart?
+  orders Order[]
+  payments Payment[]
+}
+
+
+// Cart Model
+model Cart {
+  id String @id @default(uuid())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  customerId String @unique
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+
+// Order Model
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  RETURN_REQUESTED
+  RETURNED
+  PARTIALLY_RETURNED
+  CANCELLED
+}
+
+model Order {
+  id String @id @default(uuid())
+
+  status OrderStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  customerId String
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  payment Payment?
+  orderItems OrderItem[]
+  
+}
+
+
+enum OrderItemStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  RETURN_REQUESTED
+  RETURNED
+  CANCELLED
+}
+
+
+model OrderItem {
+  id String @id @default(uuid())
+  status OrderItemStatus
+  quantity Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  orderId String 
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  returnRequestId String? 
+  returnRequest ReturnRequest? @relation(fields: [returnRequestId], references: [id], onDelete: SetNull)
+
+}
+
+
+// Payment model
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+model Payment {
+  id String @id @default(uuid())
+  status PaymentStatus
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  customerId String 
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+
+  orderId String @unique
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+
+// Return Request Model
+enum ReturnRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+}
+
+enum RefundStatus {
+  PENDING
+  REFUNDED
+  FAILED
+  CANCELLED
+}
+
+model ReturnRequest {
+  id String @id @default(uuid())
+  status ReturnRequestStatus @default(PENDING)
+  refundStatus RefundStatus? @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  orderItems OrderItem[]
+}
+
+
+
+// Opreational Users
+model User {
+  id String @id @default(uuid())
+
+  email String @unique
+  password String
+  firstName String
+  lastName String?
+  refreshToken String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  roleId String
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+}
+
+
+
+
+model Role {
+  id String @id @default(uuid())
+  name String 
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+  users User[] 
+
+  rolePermissions RolePermission[]
+
+}
+
+model Permission {
+  id String @id @default(uuid())
+
+  resourceName String
+  action String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime? 
+  isDeleted Boolean @default(false)
+  deletedAt DateTime? 
+
+
+  rolePermissions RolePermission[]
+
+}
+
+
+model RolePermission {
+  roleId String 
+  permissionId String
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+
+}
+
+
+
