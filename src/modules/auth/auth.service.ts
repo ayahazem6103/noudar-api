@@ -8,11 +8,12 @@ import { RegisterDto } from './dto/register.dto.js';
 
 @Injectable()
 export class AuthService {
+    private SALT_ROUNDS: number = 15
     constructor (
-        private SALT_ROUNDS = 15,
         private prisma: PrismaService,
         private jwtSerive: JwtService
     ){
+        
 
     }
 

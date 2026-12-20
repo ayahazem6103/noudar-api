@@ -10,7 +10,7 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
   imports: [
     PassportModule.register({defaultStrategy: 'jwt'}),
     JwtModule.registerAsync({
-      inject: [],
+      inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET') ?? 'defaultsecret2026', 
         signOptions: {expiresIn: Number(configService.get<number>('JWT_EXPIRES_IN')) || 3600

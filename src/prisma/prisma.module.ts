@@ -4,7 +4,7 @@ import { PrismaService } from './prisma.service.js';
 
 @Global()
 @Module({
-  providers: [PrismaService],
+  providers: [PrismaService, PrismaSeed],
   exports: [PrismaService, PrismaSeed]
 })
 export class PrismaModule {}
