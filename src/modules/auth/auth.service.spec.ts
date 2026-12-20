@@ -1,4 +1,7 @@
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
+import { vi } from 'vitest';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
@@ -6,7 +9,19 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [AuthService],
+      providers: [
+        AuthService,
+        {
+          provide: PrismaService,
+          useValue: {
+            user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
+          },
+        },
+        {
+          provide: JwtService,
+          useValue: { signAsync: vi.fn() },
+        },
+      ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
