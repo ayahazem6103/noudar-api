@@ -1,9 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, OnApplicationBootstrap } from "@nestjs/common";
 import { PrismaService } from "./prisma.service.js";
 
-
 @Injectable()
-export class PrismaSeed {
+export class PrismaSeeder implements OnApplicationBootstrap {
     constructor(private prisma: PrismaService) {}
 
     async OnApplicationBootstrap(): Promise<void>{
@@ -11,8 +10,8 @@ export class PrismaSeed {
     }
 
     async seed_roles(){
-        const ROLES = ['OWNER', 'ADMIN', 'MEMBER'];
-        for(const name in ROLES){
+        const ROLES = ['OWNER', 'ADMIN', 'MEMBER', 'CUSTOMER'];
+        for(const name of ROLES){
             const role = await this.prisma.role.upsert({
                 where: {name},
                 update: {},
@@ -20,4 +19,8 @@ export class PrismaSeed {
             }) 
         };
     }
+
+      async onApplicationBootstrap() {
+        await this.seed_roles()
+      }
 }
