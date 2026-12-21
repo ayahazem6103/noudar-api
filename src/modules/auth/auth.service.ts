@@ -36,7 +36,7 @@ export class AuthService {
                     firstName,
                     lastName,
                     role: {
-                        connect: { name: 'MEMBER' },
+                        connect: { name: 'CUSTOMER' },
                     }
                 },
                 select: {
