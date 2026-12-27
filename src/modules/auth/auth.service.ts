@@ -1,9 +1,10 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { hash } from 'bcrypt';
+import { compare, hash } from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { AuthResponseDto } from './dto/auth-response.dto.js';
+import { AuthResponseDto, LoginResponseDto, User } from './dto/auth-response.dto.js';
+import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
 @Injectable()
@@ -14,6 +15,42 @@ export class AuthService {
         private jwtSerive: JwtService
     ){
         
+
+    }
+
+    async login(loginDto: LoginDto): Promise<LoginResponseDto>{
+        const {email, password} = loginDto;
+        const user = await this.prisma.user.findFirst({
+                where: {email},
+                select: {
+                    id: true,
+                    email: true,
+                    role: true,
+                    password: true,
+                    firstName: true,
+                    lastName: true,
+                    createdAt: true,
+                    updatedAt: true
+
+                }
+        })
+        if (!user) {
+            throw new ConflictException('User with this email does not exists');
+        }
+
+        
+        if (!await compare(password, user.password)){
+            throw new UnauthorizedException('Wrong Password')
+        }
+
+        const tokens = await this.generateTokens(user.id, user.email);
+       
+        const {password: _password, ...publicUser} = user;
+        return {
+            ...tokens,
+            user: publicUser
+        }
+
 
     }
 
@@ -86,5 +123,27 @@ export class AuthService {
             where: {id: userId},
             data: {refreshToken: refreshToken}
         })
+    }
+
+    async validate(payload: {sub: string, email: string}): Promise<User>{
+        const user = await this.prisma.user.findUnique({
+            where: {id: payload.sub},
+            select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName:true,
+                role: true,
+                createdAt: true,
+                updatedAt: true,
+                password: false
+            }
+        })
+
+        if (!user){
+            throw new UnauthorizedException('User not found');
+        }
+
+        return user
     }
 }
