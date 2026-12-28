@@ -13,7 +13,7 @@ async function bootstrap() {
     .setTitle('Noudar API')
     .setDescription('API for Noudar, a luxury jewelry e-commerce platform built with NestJS, TypeScript, and PostgreSQL.') 
     .addBearerAuth()  
-    .addTag('auth')     
+    // .addTag('auth')     
     .build();
   const document = SwaggerModule.createDocument(app, config)
   SwaggerModule.setup('docs', app, document)

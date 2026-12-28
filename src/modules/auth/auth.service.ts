@@ -3,13 +3,15 @@ import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { AuthResponseDto, LoginResponseDto, User } from './dto/auth-response.dto.js';
+import { PUBLIC_USER_SELECT } from './common/constants/user.constants.js';
+import { AuthResponseDto } from './dto/auth-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
+
 @Injectable()
 export class AuthService {
-    private SALT_ROUNDS: number = 15
+    private SALT_ROUNDS: number = 12
     constructor (
         private prisma: PrismaService,
         private jwtSerive: JwtService
@@ -18,41 +20,6 @@ export class AuthService {
 
     }
 
-    async login(loginDto: LoginDto): Promise<LoginResponseDto>{
-        const {email, password} = loginDto;
-        const user = await this.prisma.user.findFirst({
-                where: {email},
-                select: {
-                    id: true,
-                    email: true,
-                    role: true,
-                    password: true,
-                    firstName: true,
-                    lastName: true,
-                    createdAt: true,
-                    updatedAt: true
-
-                }
-        })
-        if (!user) {
-            throw new ConflictException('User with this email does not exists');
-        }
-
-        
-        if (!await compare(password, user.password)){
-            throw new UnauthorizedException('Wrong Password')
-        }
-
-        const tokens = await this.generateTokens(user.id, user.email);
-       
-        const {password: _password, ...publicUser} = user;
-        return {
-            ...tokens,
-            user: publicUser
-        }
-
-
-    }
 
     async register(registerDto: RegisterDto): Promise<AuthResponseDto> {
         const {email, password, firstName, lastName} = registerDto;
@@ -76,14 +43,7 @@ export class AuthService {
                         connect: { name: 'CUSTOMER' },
                     }
                 },
-                select: {
-                    id: true,
-                    email: true,
-                    firstName: true,
-                    lastName: true,
-                    role: false,
-                    password: false
-                }
+                select: PUBLIC_USER_SELECT
             })
 
             const tokens = await this.generateTokens(
@@ -103,6 +63,63 @@ export class AuthService {
         }
     }
 
+    
+    async login(loginDto: LoginDto): Promise<AuthResponseDto>{
+        const {email, password} = loginDto;
+        const user = await this.prisma.user.findUnique({
+                where: {email},
+                select: {
+                    ...PUBLIC_USER_SELECT,
+                    password: true,
+                    isDeleted: true
+                }
+        })
+        if (!user || !await compare(password, user.password) || user.isDeleted) {
+            throw new UnauthorizedException('Invalid email or password');
+        }
+
+        const tokens = await this.generateTokens(user.id, user.email);
+        await this.updateRefreshToken(user.id, tokens.refreshToken);
+       
+        const {password: _password, isDeleted: _isDeleted, ...publicUser} = user;
+        return {
+            ...tokens,
+            user: publicUser
+        }
+
+
+    }
+
+    async logout(userId: string): Promise<boolean>{
+        await this.prisma.user.update({
+            where: {id: userId},
+            data: {refreshToken: null}
+        })
+        return true
+    }
+
+    async refreshTokens(userId: string): Promise<AuthResponseDto>{
+        const user = await this.prisma.user.findUnique({
+            where: {id: userId},
+            select: {
+                ...PUBLIC_USER_SELECT,
+                refreshToken: true
+            }
+        })
+
+        if (!user || !user.refreshToken){
+            throw new ConflictException('User not found');
+        }
+        const tokens = await this.generateTokens(user.id, user.email)
+
+        await this.updateRefreshToken(user.id, tokens.refreshToken)
+
+        const {refreshToken: _refreshToken, ...publicUser} = user;
+        return {
+            ...tokens,
+            user: publicUser
+        }
+    }
 
     async generateTokens(
         userId: string, userEmail: string
@@ -125,25 +142,5 @@ export class AuthService {
         })
     }
 
-    async validate(payload: {sub: string, email: string}): Promise<User>{
-        const user = await this.prisma.user.findUnique({
-            where: {id: payload.sub},
-            select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName:true,
-                role: true,
-                createdAt: true,
-                updatedAt: true,
-                password: false
-            }
-        })
-
-        if (!user){
-            throw new UnauthorizedException('User not found');
-        }
-
-        return user
-    }
+    
 }

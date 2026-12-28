@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { PrismaService } from "../../../prisma/prisma.service.js";
+import { PUBLIC_USER_SELECT } from "../common/constants/user.constants.js";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy){
@@ -13,29 +14,25 @@ export class JwtStrategy extends PassportStrategy(Strategy){
         super({
             jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
-            secretOrKey: configService.get<string>('JWT_SECRET') || "defaultsecret2026"
+            secretOrKey: configService.getOrThrow<string>('JWT_SECRET')
         })
     }
 
 
     async validate(payload: {sub: string, email:string}){
-        const user = this.prisma.user.findUnique({
+        const user = await this.prisma.user.findUnique({
             where: {id: payload.sub},
             select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                role: true,
-                password: false
-
+                ...PUBLIC_USER_SELECT,
+                isDeleted: true
             }
         })
 
-        if (!user){
+        if (!user || user.isDeleted){
             throw new UnauthorizedException('User was not Found')
         }
 
-        return user
+        const {isDeleted: _isDeleted, ...publicUser} = user;
+        return publicUser
     }
 }
