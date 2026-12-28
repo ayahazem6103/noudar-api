@@ -1,20 +1,22 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PUBLIC_USER_SELECT } from './common/constants/user.constants.js';
+import { hashToken } from './common/utils/hash-token.util.js';
 import { AuthResponseDto } from './dto/auth-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
-
 
 @Injectable()
 export class AuthService {
     private SALT_ROUNDS: number = 12
     constructor (
         private prisma: PrismaService,
-        private jwtSerive: JwtService
+        private jwtSerive: JwtService,
+        private configService: ConfigService
     ){
         
 
@@ -128,7 +130,10 @@ export class AuthService {
         const refreshId = randomBytes(16).toString('hex');
         const [accessToken, refreshToken] = await Promise.all([
             this.jwtSerive.signAsync(payload, {expiresIn : '15m'}),
-            this.jwtSerive.signAsync({...payload, refreshId}, {expiresIn : '7d'}),
+            this.jwtSerive.signAsync(
+                {...payload, refreshId}, 
+                {expiresIn : '7d', secret: this.configService.getOrThrow('JWT_REFRESH_SECRET')}
+            ),
         ])
 
         return {accessToken, refreshToken}
@@ -136,9 +141,10 @@ export class AuthService {
 
 
     async updateRefreshToken(userId: string, refreshToken: string): Promise<void>{
+        const hashedRefreshToken = hashToken(refreshToken);
         await this.prisma.user.update({
             where: {id: userId},
-            data: {refreshToken: refreshToken}
+            data: {refreshToken: hashedRefreshToken}
         })
     }
 

@@ -5,6 +5,7 @@ import { Request } from "express";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { PrismaService } from "../../../prisma/prisma.service.js";
 import { PUBLIC_USER_SELECT } from "../common/constants/user.constants.js";
+import { hashToken } from "../common/utils/hash-token.util.js";
 import { AuthenticatedUser } from "../types/authenticated-user.type.js";
 
 
@@ -50,7 +51,7 @@ export class RefreshTokenStrategy extends PassportStrategy(Strategy, 'jwt-refres
             throw new UnauthorizedException('User not found');
         }
 
-        const compareRefreshToken = refreshToken ===  user.refreshToken;
+        const compareRefreshToken = hashToken(refreshToken) ===  user.refreshToken;
         
 
         if (!compareRefreshToken){

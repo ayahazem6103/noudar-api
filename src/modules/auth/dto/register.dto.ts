@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString, Matches, MinLength } from "class-validator";
+import { IsByteLength, IsEmail, IsNotEmpty, IsString, Matches, MinLength } from "class-validator";
 
 export class RegisterDto {
     @IsEmail({}, {message: 'Please provide a valid email address'})
@@ -23,6 +23,7 @@ export class RegisterDto {
     @Matches(/^\S+$/, {
         message: 'Password must never have any whitespaces'
     })
+    @IsByteLength(0, 72, {message: 'Password is too long'})
     password: string
 
     @IsString()
