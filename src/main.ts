@@ -33,14 +33,46 @@ async function bootstrap() {
 
   })
 
+
+  // Enable Swagger Documentation for API
   const config = new DocumentBuilder()
     .setTitle('Noudar API')
     .setDescription('API for Noudar, a luxury jewelry e-commerce platform built with NestJS, TypeScript, and PostgreSQL.') 
-    .addBearerAuth()  
+    .addBearerAuth({
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+      name: 'JWT',
+      description: 'Enter Access Token',
+      in: 'header'
+    }, 
+    'JWT-Auth'
+    )  
+    .addBearerAuth({
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'JWT',
+      name: 'JWT-Refresh',
+      description: 'Enter Refresh Token',
+      in: 'header'
+    }, 
+    'JWT-Refresh'
+    )  
     // .addTag('auth')     
     .build();
+
   const document = SwaggerModule.createDocument(app, config)
-  SwaggerModule.setup('docs', app, document)
+
+  SwaggerModule.setup(
+    'api/docs', app, document,{
+      swaggerOptions: {
+        persistAuthorization: true,
+        tagsSorter: 'alpha',
+        operationsSorter: 'alpha',
+
+      }
+    }
+  )
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap().catch(
