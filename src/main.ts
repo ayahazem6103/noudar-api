@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule, ObserveInstrument } from './app.module.js';
@@ -8,7 +8,17 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
   });
+
   app.setGlobalPrefix('/api/v1')
+
+  // set global validation pipeline
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true
+    })
+  )
   const config = new DocumentBuilder()
     .setTitle('Noudar API')
     .setDescription('API for Noudar, a luxury jewelry e-commerce platform built with NestJS, TypeScript, and PostgreSQL.') 
