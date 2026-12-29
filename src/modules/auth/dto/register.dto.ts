@@ -5,6 +5,7 @@ export class RegisterDto {
     @ApiProperty({description: 'Email address, must not be used by another account', example: 'sara@example.com'})
     @IsEmail({}, {message: 'Please provide a valid email address'})
     @IsNotEmpty({message: 'Email is Required'})
+    @IsString()
     email: string
 
     @ApiProperty({
