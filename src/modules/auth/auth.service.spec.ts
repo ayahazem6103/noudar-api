@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
@@ -20,6 +21,10 @@ describe('AuthService', () => {
         {
           provide: JwtService,
           useValue: { signAsync: vi.fn() },
+        },
+        {
+          provide: ConfigService,
+          useValue: { getOrThrow: vi.fn((key: string) => `test-${key}`) },
         },
       ],
     }).compile();
